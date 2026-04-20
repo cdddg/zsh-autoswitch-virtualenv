@@ -78,14 +78,59 @@
     test ! -d "$HOME/.virtualenvs/$test_venv"
 }
 
-@test 'rmvenv - uninstalls poetry project' {
+@test 'rmvenv - poetry in-project venv is physically removed' {
     touch "poetry.lock"
+    mkdir -p "$PWD/.venv"
+
+    function poetry {
+        if [[ "$1" == "env" && "$2" == "info" && "$3" == "--path" ]]; then
+            echo "$PWD/.venv"
+            return 0
+        fi
+        echo 'poetry' $@
+    }
 
     run rmvenv
 
     assert $state equals 0
     assert "$lines[1]" same_as "deactivate"
-    assert "$lines[2]" same_as "poetry env remove poetry run which python"
+    test ! -d "$PWD/.venv"
+}
+
+
+@test 'rmvenv - poetry cache venv uses poetry env remove' {
+    touch "poetry.lock"
+    local cache_venv="$HOME/.pretend-cache-venv"
+    mkdir -p "$cache_venv"
+
+    function poetry {
+        if [[ "$1" == "env" && "$2" == "info" && "$3" == "--path" ]]; then
+            echo "$cache_venv"
+            return 0
+        fi
+        echo 'poetry' $@
+    }
+
+    run rmvenv
+
+    assert $state equals 0
+    assert "$lines[1]" same_as "deactivate"
+    assert "$lines[2]" same_as "poetry env remove $cache_venv"
+
+    rm -rf "$cache_venv"
+}
+
+
+@test 'rmvenv - poetry warns when no env exists' {
+    touch "poetry.lock"
+
+    function poetry { : }  # silent -> venv_path empty
+
+    run rmvenv
+
+    assert $state equals 0
+    assert "$lines[1]" same_as "deactivate"
+    assert "$lines[2]" same_as "No Poetry virtualenv found for this project."
 }
 
 

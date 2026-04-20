@@ -268,7 +268,25 @@ function rmvenv()
         pipenv --rm
     elif [[ "$venv_type" == "poetry" ]]; then
         deactivate
-        poetry env remove "$(poetry run which python)"
+        # Ask Poetry directly where the venv lives; works for both in-project
+        # (./.venv) and cache-dir layouts, independent of config inheritance.
+        local venv_path="$(poetry env info --path 2>/dev/null)"
+        if [[ -z "$venv_path" ]]; then
+            printf "No Poetry virtualenv found for this project.\n"
+            return 0
+        fi
+        # Resolve both sides with `pwd -P` so symlinked roots (e.g. /var -> /private/var
+        # on macOS) compare correctly.
+        local project_realpath="$(cd "$PWD" && pwd -P)"
+        local venv_realpath="$(cd "$venv_path" 2>/dev/null && pwd -P)"
+        if [[ -n "$venv_realpath" && "$venv_realpath" == "$project_realpath"/* ]]; then
+            # In-project venv: `poetry env remove` rejects these with
+            # "Env .venv doesn't belong to this project", so rm physically.
+            printf "Removing in-project venv: ${AUTOSWITCH_PURPLE}%s${AUTOSWITCH_NORMAL}\n" "$venv_path"
+            /bin/rm -rf "$venv_path"
+        else
+            poetry env remove "$venv_path"
+        fi
     elif [[ "$venv_type" == "uv" ]]; then
         deactivate
         rm -rf ".venv"
