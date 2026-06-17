@@ -278,9 +278,9 @@ function rmvenv()
         if [[ -n "$venv_realpath" && "$venv_realpath" == "$project_realpath"/* ]]; then
             # `poetry env remove` refuses in-project venvs with "Env .venv doesn't belong to this project".
             printf "Removing in-project venv: ${AUTOSWITCH_PURPLE}%s${AUTOSWITCH_NORMAL}\n" "$venv_path"
-            /bin/rm -rf "$venv_path"
+            /bin/rm -rf -- "$venv_path"
         else
-            poetry env remove "$venv_path"
+            poetry env remove "$venv_path/bin/python"
         fi
     elif [[ "$venv_type" == "uv" ]]; then
         deactivate

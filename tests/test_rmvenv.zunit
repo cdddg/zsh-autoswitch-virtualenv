@@ -115,7 +115,7 @@
 
     assert $state equals 0
     assert "$lines[1]" same_as "deactivate"
-    assert "$lines[2]" same_as "poetry env remove $cache_venv"
+    assert "$lines[2]" same_as "poetry env remove $cache_venv/bin/python"
 
     rm -rf "$cache_venv"
 }
